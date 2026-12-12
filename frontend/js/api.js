@@ -105,7 +105,17 @@
       }
     } else {
       const text = await response.text();
-      payload = text ? { detail: text.slice(0, 300) } : null;
+      const trimmed = text.trim();
+      // A static file server (an IDE preview, GitHub Pages, etc.) answers API
+      // routes with its own HTML page. Never leak that markup into a toast.
+      payload = trimmed
+        ? {
+            detail:
+              trimmed.charAt(0) === "<"
+                ? "The server sent a web page instead of data. Open the app from its own address (uvicorn), not a static file preview."
+                : trimmed.slice(0, 300),
+          }
+        : null;
     }
 
     if (!response.ok) {
